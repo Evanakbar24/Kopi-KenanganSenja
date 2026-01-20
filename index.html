@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kopi Kenangan Senja</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,300;0,400;0,700;1,700&display=swap" rel="stylesheet" />
+
+    <!-- Feather icon -->
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="style.css" />
+
+    <!-- Alpine js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+    <!-- APP -->
+    <script src="src/app.js"></script>
+
+    <!-- AOS JS -->
+    <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="assets/img/favicon.png" />
+  </head>
+  <body>
+    <!-- Navbar Start -->
+    <div class="navbar" x-data>
+      <a href="" class="navbar-logo">Kenangan<span>Senja</span>.</a>
+      <div class="navbar-nav">
+        <a href="#home">Home</a>
+        <a href="#about">Tentang Kami</a>
+        <a href="#menu">Menu</a>
+        <a href="#product">Produk</a>
+        <a href="#contact">Kontak</a>
+      </div>
+      <div class="navbar-icons">
+        <a href="#" id="search-button"><i data-feather="search"></i></a>
+        <a href="#" id="shopping-cart">
+          <i data-feather="shopping-cart"></i>
+          <span class="quantity-badge" x-show="$store.cart.quantity > 0" x-text="$store.cart.quantity"></span>
+        </a>
+        <a href="#" id="hamburger-menu"><i data-feather="menu"></i></a>
+      </div>
+      <!-- Search fotm start -->
+      <div class="search-form">
+        <input type="search" id="search-box" placeholder="Search here.." />
+        <label for="search-box"><i data-feather="search"></i></label>
+      </div>
+      <!-- Search fotm end -->
+
+      <!-- Shopping cart start -->
+      <div class="shopping-cart">
+        <!-- Header Cart -->
+        <div class="cart-header">
+          <h3><i data-feather="shopping-bag"></i> Keranjang Belanja</h3>
+          <button class="close-cart" id="close-cart">
+            <i data-feather="x"></i>
+          </button>
+        </div>
+
+        <!-- Cart Items Area (Scrollable) -->
+        <div class="cart-items-container">
+          <template x-for="item in $store.cart.items" :key="item.id">
+            <div class="cart-item">
+              <img :src="`assets/img/product/${item.img}`" :alt="item.name" />
+              <div class="item-detail">
+                <h3 x-text="item.name"></h3>
+                <div class="item-price-info">
+                  <span class="price-label">Harga:</span>
+                  <span class="price-value" x-text="$rupiah(item.price)"></span>
+                </div>
+                <div class="item-quantity-control">
+                  <button class="qty-btn minus" @click="$store.cart.decrease(item.id)">
+                    <i data-feather="minus"></i>
+                  </button>
+                  <span class="qty-display" x-text="item.quantity"></span>
+                  <button class="qty-btn plus" @click="$store.cart.increase(item.id)">
+                    <i data-feather="plus"></i>
+                  </button>
+                </div>
+                <div class="item-subtotal">
+                  <span class="subtotal-label">Subtotal:</span>
+                  <span class="subtotal-value" x-text="$rupiah(item.price * item.quantity)"></span>
+                </div>
+              </div>
+              <button class="remove-item" @click="$store.cart.remove(item.id)">
+                <i data-feather="trash-2"></i>
+              </button>
+            </div>
+          </template>
+
+          <!-- Pesan jika cart kosong -->
+          <div class="empty-cart" x-show="$store.cart.items.length === 0">
+            <i data-feather="shopping-cart"></i>
+            <h4>Keranjang Kosong</h4>
+            <p>Belum ada produk yang dipilih</p>
+          </div>
+        </div>
+
+        <!-- Total Section (Fixed) -->
+        <div class="cart-summary" x-show="$store.cart.items.length > 0">
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span x-text="$rupiah($store.cart.total)"></span>
+          </div>
+          <div class="summary-row">
+            <span>Ongkos Kirim</span>
+            <span class="free-shipping">Gratis</span>
+          </div>
+          <div class="summary-total">
+            <span>Total Pembayaran</span>
+            <span x-text="$rupiah($store.cart.total)"></span>
+          </div>
+        </div>
+
+        <!-- Form Checkout WhatsApp -->
+        <div
+          class="form-container"
+          x-show="$store.cart.items.length > 0"
+          x-data="{ 
+      isProcessing: false,
+      submitCheckout(e) {
+        const formData = new FormData(e.target);
+        const data = {
+          name: formData.get('name'),
+          email: formData.get('email'),
+          phone: formData.get('phone'),
+          address: formData.get('address'),
+          notes: formData.get('notes') || ''
+        };
+        
+        this.isProcessing = true;
+        
+        // Kirim ke WhatsApp
+        $store.cart.checkout(data);
+        
+        // Reset processing state dan form
+        setTimeout(() => {
+          this.isProcessing = false;
+          e.target.reset();
+        }, 1500);
+      }
+    }"
+        >
+          <form @submit.prevent="submitCheckout">
+            <h4 class="form-title">
+              <i data-feather="user"></i>
+              Data Pembeli
+            </h4>
+
+            <div class="form-group">
+              <label for="name">
+                <span>Nama Lengkap</span>
+                <input type="text" name="name" id="name" placeholder="Masukkan nama lengkap" required :disabled="isProcessing" />
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="email">
+                <span>Email</span>
+                <input type="email" name="email" id="email" placeholder="email@example.com" required :disabled="isProcessing" />
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="phone">
+                <span>Nomor Telepon</span>
+                <input type="tel" name="phone" id="phone" placeholder="08xxxxxxxxxx" autocomplete="off" required :disabled="isProcessing" />
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="address">
+                <span>Alamat Lengkap</span>
+                <textarea name="address" id="address" rows="2" placeholder="Jl. Contoh No. 123, Kota" required :disabled="isProcessing"></textarea>
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="notes">
+                <span>Catatan (Opsional)</span>
+                <textarea name="notes" id="notes" rows="2" placeholder="Patokan rumah, warna pagar, dll" :disabled="isProcessing"></textarea>
+              </label>
+            </div>
+
+            <button class="checkout-button whatsapp-button" type="submit" :disabled="isProcessing">
+              <span x-show="!isProcessing">
+                <i data-feather="send"></i>
+                Pesan via WhatsApp
+              </span>
+              <span x-show="isProcessing" class="processing">
+                <i data-feather="loader"></i>
+                Memproses...
+              </span>
+            </button>
+
+            <div class="payment-info whatsapp-info">
+              <i data-feather="message-circle"></i>
+              <p>Pesanan akan dikirim ke WhatsApp kami</p>
+            </div>
+          </form>
+        </div>
+      </div>
+      <!-- Shopping cart End -->
+    </div>
+    <!-- Navbar End -->
+
+    <!-- Hero Section Start -->
+    <section class="hero" id="home">
+      <main class="content" data-aos="fade-right" data-aos-delay="200" data-aos-duration="1000">
+        <h1>
+          Selamat Datang Di <br />
+          <span>Kopi Senja</span><br />
+          Nikmati Secangkir Kopi Terbaikmu
+        </h1>
+        <p>Racikan biji kopi pilihan dengan suasana nyaman untuk menemani harimu.</p>
+        <button class="btn">Beli Sekarang</button>
+      </main>
+    </section>
+    <!-- Hero Section End -->
+
+    <!-- About Section Start -->
+    <section id="about" class="about">
+      <h2>Tentang <span>Kami</span></h2>
+      <div class="row">
+        <div class="about-img" data-aos="zoom-in" data-aos-delay="50">
+          <img src="assets/img/about.png" alt="Tentang-kami" />
+        </div>
+        <div class="content" data-aos="zoom-in-up" data-aos-delay="50">
+          <h3>Kenapa Memilih Kopi Kami?</h3>
+          <p>Kami menyajikan kopi berkualitas dari biji pilihan yang diolah dengan penuh ketelitian. Setiap cangkir diracik untuk menghadirkan rasa yang seimbang, aroma yang khas, dan pengalaman minum kopi yang berkesan.</p>
+
+          <p>
+            Kenangan Senja mengutamakan konsistensi rasa, bahan segar, dan proses penyeduhan yang tepat. Dengan suasana yang hangat dan cita rasa autentik, kopi kami menjadi teman terbaik untuk setiap momen—baik saat bekerja, bersantai,
+            maupun berbagi cerita.
+          </p>
+        </div>
+      </div>
+    </section>
+    <!-- About Section End -->
+
+    <!-- Menu Section Start -->
+    <section id="menu" class="menu">
+      <h2><span>Menu </span> Kami</h2>
+      <p>Kami menghadirkan beragam pilihan kopi dan minuman favorit yang diracik dari bahan berkualitas. Dari kopi klasik hingga racikan khas, setiap menu dibuat untuk memenuhi selera dan menemani setiap momen Anda.</p>
+
+      <div class="row">
+        <div class="menu-card" data-aos="fade-right" data-aos-easing="ease-in-out">
+          <img src="assets/img/menu/menu1.png" alt="" />
+          <h3 class="menu-card-title">Coffe Latte</h3>
+          <p class="menu-card-price">IDR 15K</p>
+        </div>
+        <div class="menu-card" data-aos="fade-right" data-aos-easing="ease-in-out">
+          <img src="assets/img/menu/menu2.png" alt="" />
+          <h3 class="menu-card-title">Cappucino</h3>
+          <p class="menu-card-price">IDR 15K</p>
+        </div>
+        <div class="menu-card" data-aos="fade-right" data-aos-easing="ease-in-out">
+          <img src="assets/img/menu/menu3.png" alt="" />
+          <h3 class="menu-card-title">Aren Latte</h3>
+          <p class="menu-card-price">IDR 15K</p>
+        </div>
+        <div class="menu-card" data-aos="fade-left" data-aos-easing="ease-in-out">
+          <img src="assets/img/menu/menu4.png" alt="" />
+          <h3 class="menu-card-title">Ammericano</h3>
+          <p class="menu-card-price">IDR 15K</p>
+        </div>
+        <div class="menu-card" data-aos="fade-left" data-aos-easing="ease-in-out">
+          <img src="assets/img/menu/menu5.png" alt="" />
+          <h3 class="menu-card-title">Matcha</h3>
+          <p class="menu-card-price">IDR 15K</p>
+        </div>
+        <div class="menu-card" data-aos="fade-left" data-aos-easing="ease-in-out">
+          <img src="assets/img/menu/menu6.png" alt="" />
+          <h3 class="menu-card-title">Cocholate</h3>
+          <p class="menu-card-price">IDR 15K</p>
+        </div>
+      </div>
+    </section>
+    <!-- Menu Section End -->
+
+    <!-- Product Section Start -->
+    <section id="product" class="product" x-data="products">
+      <h2>Produk <span>Unggulan</span> Kami</h2>
+      <p>Pilihan menu terbaik yang menjadi favorit pelanggan. Diracik dari bahan berkualitas dengan cita rasa khas Kenangan Senja, setiap produk unggulan kami siap menemani momen santai Anda.</p>
+
+      <div class="row">
+        <template x-for="item in items" :key="item.id">
+          <div class="product-card" data-aos="flip-left" data-aos-easing="ease-out-cubic" data-aos-duration="2000">
+            <div class="product-icons">
+              <a href="#" @click.prevent="$store.cart.add(item)">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <use href="assets/img/feather-sprite.svg#shopping-cart" />
+                </svg>
+              </a>
+              <a href="#" class="item-detail-button">
+                <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <use href="assets/img/feather-sprite.svg#eye" />
+                </svg>
+              </a>
+            </div>
+            <div class="product-image">
+              <img :src="`assets/img/product/${item.img}`" :alt="item.name" />
+            </div>
+            <div class="product-content">
+              <h3 x-text="item.name"></h3>
+              <div class="product-stars">
+                <i data-feather="star" class="star-color"></i>
+                <i data-feather="star" class="star-color"></i>
+                <i data-feather="star" class="star-color"></i>
+                <i data-feather="star" class="star-color"></i>
+                <i data-feather="star"></i>
+              </div>
+              <div class="product-price"><span x-text="rupiah(item.price)"></span></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </section>
+    <!-- Product Section Start -->
+
+    <!-- FAQ Section Start -->
+    <section id="faq" class="faq">
+      <h2>
+        <span>FAQ</span> <br />
+        Pertanyaan Umum
+      </h2>
+      <p>Temukan jawaban untuk pertanyaan yang sering diajukan tentang Kenangan Senja. Jika Anda memiliki pertanyaan lain, jangan ragu untuk menghubungi kami.</p>
+
+      <div class="faq-container">
+        <!-- Column Left -->
+        <div class="faq-column">
+          <!-- FAQ Item 1 -->
+          <div class="faq-item" data-aos="fade-right" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Apa yang membuat Kopi Kenangan Senja berbeda?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Kami menggunakan biji kopi premium yang diracik dengan teknik khusus untuk menghadirkan rasa yang konsisten dan berkualitas tinggi.</p>
+            </div>
+          </div>
+
+          <!-- FAQ Item 2 -->
+          <div class="faq-item" data-aos="fade-right" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Apakah tersedia menu non-coffee?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Ya! Kami menyediakan Matcha, Chocolate, Milkshake, dan berbagai teh premium yang dibuat dari bahan berkualitas.</p>
+            </div>
+          </div>
+
+          <!-- FAQ Item 3 -->
+          <div class="faq-item" data-aos="fade-right" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Bagaimana cara memesan online?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Pesan melalui website dengan add to cart, isi data, dan checkout. Tersedia juga di GoFood dan GrabFood.</p>
+            </div>
+          </div>
+
+          <!-- FAQ Item 4 -->
+          <div class="faq-item" data-aos="fade-right" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Berapa minimum pembelian untuk delivery?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Minimum Rp 50.000. Gratis ongkir untuk pembelian di atas Rp 100.000 untuk area Bekasi.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Column Right -->
+        <div class="faq-column">
+          <!-- FAQ Item 5 -->
+          <div class="faq-item" data-aos="fade-left" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Apakah ada tempat untuk meeting?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Ya! Kami memiliki area khusus untuk meeting, gathering, atau acara pribadi. Hubungi kami untuk reservasi.</p>
+            </div>
+          </div>
+
+          <!-- FAQ Item 6 -->
+          <div class="faq-item" data-aos="fade-left" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Apakah ada program membership?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Kami punya member card dengan point rewards yang bisa ditukar minuman gratis atau diskon khusus.</p>
+            </div>
+          </div>
+
+          <!-- FAQ Item 7 -->
+          <div class="faq-item" data-aos="fade-left" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Bagaimana cara partnership?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Hubungi kami di partnership@kenanganssenja.com atau telepon +62 812-3456-7890 untuk kerja sama.</p>
+            </div>
+          </div>
+
+          <!-- FAQ Item 8 -->
+          <div class="faq-item" data-aos="fade-left" data-aos-delay="100">
+            <div class="faq-question">
+              <h3>Apakah biji kopi dijual untuk dibawa pulang?</h3>
+              <div class="faq-icon">
+                <i data-feather="chevron-down"></i>
+              </div>
+            </div>
+            <div class="faq-answer">
+              <p>Ya! Tersedia kemasan 250gr dan 500gr, baik biji kopi utuh maupun ground coffee sesuai kebutuhan.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CTA Button -->
+      <div class="faq-cta" data-aos="zoom-in">
+        <p>Masih ada pertanyaan lain?</p>
+        <a href="#contact" class="btn-contact">Hubungi Kami</a>
+      </div>
+    </section>
+    <!-- FAQ Section End -->
+
+    <!-- Contact Section Start -->
+    <section id="contact" class="contact">
+      <h2>Kontak <span>Kami</span></h2>
+      <p>Kami siap mendengar dan membantu Anda. Jangan ragu untuk menghubungi kami untuk pertanyaan, kerja sama, atau informasi lainnya. Tim Kenangan Senja akan dengan senang hati melayani Anda.</p>
+
+      <!-- Map and Form -->
+      <div class="row">
+        <div class="map-container" data-aos="fade-right">
+          <iframe
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d253822.23838210484!2d106.94213309954151!3d-6.2673503764111755!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e698671b82e87bf%3A0xe7318771148e5f8a!2sKab.%20Bekasi%2C%20Kec.%20Tambelang%2C%20Kabupaten%20Bekasi%2C%20Jawa%20Barat!5e0!3m2!1sid!2sid!4v1767853521432!5m2!1sid!2sid"
+            allowfullscreen=""
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            class="maps"
+          ></iframe>
+        </div>
+
+        <div class="form-container" data-aos="fade-left">
+          <h3>Kirim Pesan</h3>
+          <p class="form-subtitle">Ada pertanyaan? Isi form di bawah ini dan kami akan segera menghubungi Anda</p>
+
+          <form action="">
+            <div class="input-group">
+              <i data-feather="user"></i>
+              <input type="text" placeholder="Nama Lengkap" required />
+            </div>
+
+            <div class="input-group">
+              <i data-feather="mail"></i>
+              <input type="email" placeholder="Email" required />
+            </div>
+
+            <div class="input-group">
+              <i data-feather="phone"></i>
+              <input type="tel" placeholder="No. Handphone" required />
+            </div>
+
+            <div class="input-group">
+              <i data-feather="message-circle"></i>
+              <textarea placeholder="Pesan Anda" rows="5" required></textarea>
+            </div>
+
+            <button type="submit" class="btn">
+              <span>Kirim Pesan</span>
+              <i data-feather="send"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <!-- Contact Section End -->
+
+    <!-- Footer Start -->
+    <footer>
+      <!-- Row 1: Brand & Description -->
+      <div class="footer-brand">
+        <h2>Kenangan<span>Senja</span>.</h2>
+        <p class="footer-tagline">Secangkir kopi terbaik untuk menemani setiap momenmu</p>
+      </div>
+
+      <!-- Row 2: Links & Info -->
+      <div class="footer-content">
+        <div class="footer-group">
+          <h3>Navigasi</h3>
+          <a href="#home">Home</a>
+          <a href="#about">Tentang Kami</a>
+          <a href="#menu">Menu</a>
+          <a href="#product">Produk</a>
+          <a href="#contact">Kontak</a>
+        </div>
+
+        <div class="footer-group">
+          <h3>Jam Operasional</h3>
+          <p>Senin - Jumat: 08.00 - 22.00</p>
+          <p>Sabtu - Minggu: 09.00 - 23.00</p>
+          <p>Hari Libur: 10.00 - 21.00</p>
+        </div>
+
+        <div class="footer-group">
+          <h3>Hubungi Kami</h3>
+          <p><i data-feather="map-pin"></i> Kab. Bekasi, Jawa Barat</p>
+          <p><i data-feather="phone"></i> +62 812-3456-7890</p>
+          <p><i data-feather="mail"></i> info@kenanganssenja.com</p>
+        </div>
+
+        <div class="footer-group">
+          <h3>Follow Us</h3>
+          <div class="footer-social">
+            <a href="#" aria-label="Instagram"><i data-feather="instagram"></i></a>
+            <a href="#" aria-label="Facebook"><i data-feather="facebook"></i></a>
+            <a href="#" aria-label="Twitter"><i data-feather="twitter"></i></a>
+            <a href="#" aria-label="LinkedIn"><i data-feather="linkedin"></i></a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3: Newsletter -->
+      <div class="footer-newsletter">
+        <h3>Dapatkan Promo & Update Terbaru</h3>
+        <p>Berlangganan newsletter kami untuk mendapatkan informasi menu baru dan penawaran spesial</p>
+        <form class="newsletter-form">
+          <input type="email" placeholder="Masukkan email Anda" required />
+          <button type="submit">Subscribe</button>
+        </form>
+      </div>
+
+      <!-- Row 4: Copyright -->
+      <div class="footer-bottom">
+        <p>Created by <a href="#">Evan Akbarudin</a> | &copy; 2025 Kenangan Senja. All Rights Reserved.</p>
+      </div>
+    </footer>
+    <!-- Footer End -->
+
+    <!-- Modal Box Item Detail Start -->
+    <div class="modal" id="item-detail-modal">
+      <div class="modal-container">
+        <a href="" class="close-icon"><i data-feather="x"></i></a>
+        <div class="modal-content">
+          <img src="assets/img/product/1.png" alt="product 1" />
+          <div class="product-content">
+            <h3>Product 1</h3>
+            <p>Lorem ipsum, dolor sit amet consectetur adipisicing elit. Vitae, in?</p>
+            <p>Lorem ipsum dolor sit amet consectetur adipisicing elit. Necessitatibus, fugiat ratione. Error unde harum ut?</p>
+            <div class="product-stars">
+              <i data-feather="star" class="star-color"></i>
+              <i data-feather="star" class="star-color">></i>
+              <i data-feather="star" class="star-color">></i>
+              <i data-feather="star" class="star-color">></i>
+              <i data-feather="star"></i>
+            </div>
+            <div class="product-price">IDR 75K</div>
+            <a href=""><i data-feather="shopping-cart"></i><span>Tambahkan</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Box Item  End -->
+    <!-- Feather Icon -->
+    <script>
+      feather.replace();
+    </script>
+    <script src="script.js"></script>
+
+    <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+    <script>
+      AOS.init();
+    </script>
+  </body>
+</html>
